@@ -13,6 +13,7 @@ window.DashboardView = {
     <div class="panel">
       <h3>产品骨架</h3>
       <p class="meta">量化纸面台按永续标的与策略簿下单撮合，资金费率与标记价同源入账，结算封批与强平队列互锁。</p>
+      <p class="meta">入金权益边：deposit 必双边（流水正式 + 策略簿权益同事务加计）；缺权益边则流水整笔回滚，正式零增。「正式入金合计」与「钱包余额合计」并列，单边余额涨不计为注资。</p>
     </div>
   </div>`,
   computed: {
@@ -28,6 +29,7 @@ window.DashboardView = {
         { label: "锁定结算", value: s.locked_settle_batches ?? "-" },
         { label: "官方结算", value: s.official_settle_batches ?? "-" },
         { label: "钱包余额合计", value: (s.wallet_balance_sum ?? 0).toFixed?.(2) ?? s.wallet_balance_sum },
+        { label: "正式入金合计", value: (s.deposit_posted_sum ?? 0).toFixed?.(2) ?? s.deposit_posted_sum },
         { label: "合计未实现盈亏", value: (s.aggregate_upnl ?? 0).toFixed?.(2) ?? s.aggregate_upnl },
       ];
     }

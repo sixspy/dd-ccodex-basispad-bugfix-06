@@ -30,8 +30,18 @@ class EnqueueLiqBody(BaseModel):
 
 @router.get("/states")
 def list_states(user=Depends(current_user)):
+    # 权益同源核对：保证金权益锚是策略簿权益（base_equity 已含正式入金），
+    # 另给 base_equity / deposit_sum 供保证金强平页核对入金权益边，杜绝单边余额涨被当注资。
     with connect() as conn:
-        return [dict(r) for r in conn.execute("SELECT * FROM margin_states ORDER BY sleeve_id").fetchall()]
+        rows = conn.execute(
+            "SELECT m.*, s.base_equity AS base_equity, s.code AS sleeve_code,"
+            " COALESCE((SELECT SUM(w.amount) FROM wallet_txs w"
+            "           WHERE w.sleeve_id = m.sleeve_id AND w.kind='deposit' AND w.status='posted'), 0)"
+            "   AS deposit_sum"
+            " FROM margin_states m JOIN sleeves s ON s.id = m.sleeve_id"
+            " ORDER BY m.sleeve_id"
+        ).fetchall()
+        return [dict(r) for r in rows]
 
 
 @router.post("/recompute/{sleeve_id}")

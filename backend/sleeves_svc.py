@@ -33,12 +33,19 @@ class SleevePatch(BaseModel):
 
 @router.get("")
 def list_sleeves(status: str | None = None, user=Depends(current_user)):
-    sql = "SELECT * FROM sleeves"
+    # 策略簿权益与钱包入金同源展示：deposit_sum 只计正式过账（posted）且带权益边的入金。
+    sql = (
+        "SELECT s.*, COALESCE(("
+        "  SELECT SUM(w.amount) FROM wallet_txs w"
+        "  WHERE w.sleeve_id = s.id AND w.kind = 'deposit' AND w.status = 'posted'"
+        "), 0) AS deposit_sum"
+        " FROM sleeves s"
+    )
     args: list = []
     if status:
-        sql += " WHERE status=?"
+        sql += " WHERE s.status=?"
         args.append(status)
-    sql += " ORDER BY id"
+    sql += " ORDER BY s.id"
     with connect() as conn:
         return [dict(r) for r in conn.execute(sql, args).fetchall()]
 
@@ -56,7 +63,23 @@ def get_sleeve(sid: int, user=Depends(current_user)):
         margin = row_to_dict(
             conn.execute("SELECT * FROM margin_states WHERE sleeve_id=?", (sid,)).fetchone()
         )
-        return {**dict(row), "positions": positions, "margin": margin}
+        # 权益边来源：该簿正式过账的入金流水，供策略纸面簿页与保证金页核对。
+        deposits = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, code, amount, status, created_at FROM wallet_txs"
+                " WHERE sleeve_id=? AND kind='deposit' AND status='posted' ORDER BY id DESC",
+                (sid,),
+            ).fetchall()
+        ]
+        deposit_sum = sum(d["amount"] for d in deposits)
+        return {
+            **dict(row),
+            "positions": positions,
+            "margin": margin,
+            "deposits": deposits,
+            "deposit_sum": deposit_sum,
+        }
 
 
 @router.post("")

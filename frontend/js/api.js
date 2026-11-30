@@ -56,6 +56,8 @@ window.BasisAPI = (function () {
     wallets: () => req("/api/wallets"),
     walletTxs: () => req("/api/wallets/txs"),
     createWalletTx: (body) => req("/api/wallets/txs", { method: "POST", body: JSON.stringify(body) }),
+    audit: (limit) => req("/api/audit" + (limit ? "?limit=" + limit : "")),
+    depositEquityRejects: () => req("/api/audit/deposit_equity_rejects"),
     timeline: () => req("/api/history/timeline"),
     stubs: () => req("/api/stubs"),
     callStub: (key) => req("/api/stubs/" + key),

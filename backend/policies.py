@@ -9,6 +9,13 @@ def assert_writable_role(role: str) -> None:
         raise HTTPException(403, "只读账号禁止写入")
 
 
+# 入金权益边口径（当日拒改口，只走甲路径）：
+# deposit 必双边（wallet_txs 正式流水 + sleeves.base_equity 同事务加计）；
+# 缺权益边则整笔回滚，正式流水零增，余额与权益双零。乙路径（影子区）本修不启用，
+# 两路不得混用，禁止第三路。
+DEPOSIT_EQUITY_RULE = "deposit 必双边；缺权益边则流水整笔回滚"
+
+
 def round_px(px: float, tick: float) -> float:
     if tick <= 0:
         return px

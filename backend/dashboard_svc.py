@@ -32,6 +32,11 @@ def summary(user=Depends(current_user)):
             "SELECT COUNT(*) c FROM settle_batches WHERE official=1"
         ).fetchone()["c"]
         wallet_bal = conn.execute("SELECT COALESCE(SUM(balance),0) s FROM wallets").fetchone()["s"]
+        # 入金权益边同源：正式过账入金合计，与钱包余额合计并列展示，杜绝单边涨被当注资。
+        deposit_sum = conn.execute(
+            "SELECT COALESCE(SUM(amount),0) s FROM wallet_txs"
+            " WHERE kind='deposit' AND status='posted'"
+        ).fetchone()["s"]
         upnl = 0.0
         for p in conn.execute("SELECT * FROM positions WHERE qty != 0").fetchall():
             mark = conn.execute(
@@ -49,5 +54,6 @@ def summary(user=Depends(current_user)):
             "locked_settle_batches": locked_settle,
             "official_settle_batches": official_settle,
             "wallet_balance_sum": wallet_bal,
+            "deposit_posted_sum": deposit_sum,
             "aggregate_upnl": upnl,
         }

@@ -29,11 +29,14 @@ window.MarginView = {
   <div>
     <div class="panel">
       <h3>保证金状态</h3>
+      <p class="meta">权益锚=策略簿权益（base_equity，已含正式入金）。「正式入金」列与钱包流水同源；权益不得借单边钱包余额上涨充作注资。</p>
       <table>
-        <thead><tr><th>簿</th><th>权益</th><th>占用</th><th>可用</th><th>状态</th><th></th></tr></thead>
+        <thead><tr><th>簿</th><th>权益</th><th>簿权益基准</th><th>正式入金</th><th>占用</th><th>可用</th><th>状态</th><th></th></tr></thead>
         <tbody>
           <tr v-for="r in states" :key="r.sleeve_id">
-            <td>{{ r.sleeve_id }}</td><td>{{ r.equity }}</td><td>{{ r.used_margin }}</td>
+            <td>{{ r.sleeve_id }}</td><td>{{ r.equity }}</td><td>{{ r.base_equity }}</td>
+            <td>{{ r.deposit_sum ?? 0 }}</td>
+            <td>{{ r.used_margin }}</td>
             <td>{{ r.available }}</td>
             <td><span class="tag" :class="r.status==='ok'?'ok':(r.status==='warn'?'warn':'bad')">{{ r.status }}</span></td>
             <td><button class="btn secondary" @click="recompute(r.sleeve_id)">重算</button></td>
